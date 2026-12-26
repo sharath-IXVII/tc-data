@@ -1,0 +1,37 @@
+[
+ {
+  "s": "XAUUSD",
+  "y": "GC=F",
+  "z": "America/New_York",
+  "e": true,
+  "d": true
+ },
+ {
+  "s": "XAGUSD",
+  "y": "SI=F",
+  "z": "America/New_York",
+  "e": true,
+  "d": true
+ },
+ {
+  "s": "EURUSD",
+  "y": "EURUSD=X",
+  "z": "Europe/London",
+  "e": false,
+  "d": true
+ },
+ {
+  "s": "GBPUSD",
+  "y": "GBPUSD=X",
+  "z": "Europe/London",
+  "e": false,
+  "d": true
+ },
+ {
+  "s": "USDJPY",
+  "y": "USDJPY=X",
+  "z": "Europe/London",
+  "e": false,
+  "d": true
+ }
+]

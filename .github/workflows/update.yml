@@ -1,0 +1,54 @@
+name: update
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+  issues: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node build.mjs
+        env:
+          ALERT_FILE: ${{ runner.temp }}/alert.txt
+      - name: Publish (single commit, so the repo stays small)
+        run: |
+          git config user.name "tc-bot"
+          git config user.email "tc-bot@users.noreply.github.com"
+          git checkout --orphan snapshot
+          git add -A
+          git commit -qm "data $(date -u +%FT%TZ)"
+          git push -f origin snapshot:main
+      - name: Email alert (opens an issue while a feed is down, closes it when it recovers)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_FILE: ${{ runner.temp }}/alert.txt
+        run: |
+          open=$(gh issue list -R ${{ github.repository }} --state open --search "Data feed problem in:title" --json number -q '.[0].number')
+          if [ -s "$ALERT_FILE" ]; then
+            if [ -z "$open" ]; then
+              { echo "@sharath-IXVII a data feed has failed in two runs in a row:"; echo; sed 's/^/- /' "$ALERT_FILE"; echo; echo "Charts keep their saved history. This issue closes itself when the feed recovers."; } > body.md
+              gh issue create -R ${{ github.repository }} --title "Data feed problem" --body-file body.md
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" -R ${{ github.repository }} -c "Recovered: all feeds are updating again."
+          fi
+      - name: Keep the schedule alive (GitHub pauses idle schedules after 60 days)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/update.yml/enable || true
